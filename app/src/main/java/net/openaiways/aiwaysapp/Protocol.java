@@ -1,0 +1,115 @@
+package net.openaiways.aiwaysapp;
+
+import java.util.Arrays;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.text.SimpleDateFormat;
+
+/**
+ * AICHI-BLE-Protokoll V1 (verifiziert am echten Fahrzeug):
+ *  - A001-Auth (RSA-Signatur, Login-Key), Session-Key aus 'rk'.
+ *  - B001-Steuerbefehle (Session-Key), body {"type":"N"}.
+ */
+public final class Protocol {
+
+    public static final String BTKEY_ID = "OPENAIWAYS";
+
+    /** Anzeige-Reihenfolge + type-Codes (rc/v1 FunctionRequestMessage). */
+    public static final Map<String, String> COMMANDS = new LinkedHashMap<>();
+    static {
+        COMMANDS.put("Entriegeln",           "1");   // DoorUnlock
+        COMMANDS.put("Verriegeln",           "2");   // DoorLock
+        COMMANDS.put("Kofferraum",           "8");   // TrunkUnlock
+        COMMANDS.put("Fenster hoch",         "3");   // WindowRaise
+        COMMANDS.put("Fenster runter",       "4");   // WindowFall
+        COMMANDS.put("Schiebedach kippen",   "5");   // LiftUpSkylight
+        COMMANDS.put("Schiebedach zu",       "7");   // DropSkylight
+        COMMANDS.put("Blinker",              "12");  // Flash
+        COMMANDS.put("Hupe",                 "11");  // Whistle
+    }
+
+    private static String newTid() {
+        return UUID.randomUUID().toString().replace("-", "");
+    }
+
+    private static String newDate() {
+        return new SimpleDateFormat("yyMMddHHmmssSSS", Locale.US).format(new Date());
+    }
+
+    /** A001-Frame (Login-Key-verschluesselt, RSA-signiert). */
+    public static byte[] buildA001() throws Exception {
+        String tid = newTid(), date = newDate();
+        String body = "{\"userType\":\"" + BTKEY_ID + "\",\"btkeyId\":\"" + BTKEY_ID + "\"}";
+        String checkSrc = body + " " + new String(Crypto.AES_LOGIN_KEY, "UTF-8") + " " + tid;
+        byte[] sig = Crypto.rsaSign(Crypto.md5HexLower(checkSrc).getBytes("UTF-8"));
+        String header = "AT A001 1.0 " + tid + " " + date;
+        String origin = header + " " + body + " " + Crypto.toHex(sig, true);
+        byte[] ct = Crypto.aesEncrypt(origin.getBytes("UTF-8"), Crypto.AES_LOGIN_KEY);
+        return Crypto.concat(Crypto.le4(ct.length), ct);
+    }
+
+    /** Aus der A001-Antwort den Session-Key ziehen. null wenn resCode != 0. */
+    public static byte[] sessionKeyFromResponse(byte[] raw) throws Exception {
+        String txt = decryptV1(raw, Crypto.AES_LOGIN_KEY);
+        if (txt == null) return null;
+        if (!"0".equals(extractJson(txt, "resCode"))) return null;
+        String rkHex = extractJson(txt, "rk");
+        if (rkHex == null) return null;
+        return Crypto.rsaDecrypt(Crypto.fromHex(rkHex));    // 16-Byte Session-Key
+    }
+
+    /** B001-Steuerbefehl (Session-Key-verschluesselt). */
+    public static byte[] buildCommand(byte[] sessionKey, String typeStr) throws Exception {
+        String tid = newTid(), date = newDate();
+        String body = "{\"type\":\"" + typeStr + "\"}";
+        String checkSrc = body + " " + new String(sessionKey, "UTF-8") + " " + tid;
+        String check = Crypto.md5HexUpper(checkSrc);        // FunctionRequestMessage: sign_g = MD5
+        String header = "AT B001 1.0 " + tid + " " + date;
+        String origin = header + " " + body + " " + check;
+        byte[] ct = Crypto.aesEncrypt(origin.getBytes("UTF-8"), sessionKey);
+        return Crypto.concat(Crypto.le4(ct.length), ct);
+    }
+
+    /** resCode aus einer V1-Antwort (mit gegebenem Key). null wenn nicht dekodierbar. */
+    public static String responseResCode(byte[] raw, byte[] key) {
+        try {
+            String txt = decryptV1(raw, key);
+            return txt == null ? null : extractJson(txt, "resCode");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Vollstaendiges V1-Frame im Puffer? (LE-Laenge + so viele ct-Bytes) */
+    public static boolean isComplete(byte[] buf, int len) {
+        if (len < 4) return false;
+        int need = Crypto.le4ToInt(buf, 0);
+        return need > 0 && need <= 65536 && len - 4 >= need;
+    }
+
+    private static String decryptV1(byte[] raw, byte[] key) throws Exception {
+        if (raw.length < 4) return null;
+        int need = Crypto.le4ToInt(raw, 0);
+        if (need <= 0 || 4 + need > raw.length) need = raw.length - 4;
+        byte[] ct = Arrays.copyOfRange(raw, 4, 4 + need);
+        return new String(Crypto.aesDecrypt(ct, key), "UTF-8");
+    }
+
+    /** Extrahiert den String-Wert zu "key" aus (auch huebsch formatiertem) JSON. */
+    static String extractJson(String text, String key) {
+        int i = text.indexOf("\"" + key + "\"");
+        if (i < 0) return null;
+        int colon = text.indexOf(':', i + key.length() + 2);
+        if (colon < 0) return null;
+        int q1 = text.indexOf('"', colon + 1);
+        if (q1 < 0) return null;
+        int q2 = text.indexOf('"', q1 + 1);
+        if (q2 < 0) return null;
+        return text.substring(q1 + 1, q2);
+    }
+
+    private Protocol() {}
+}
