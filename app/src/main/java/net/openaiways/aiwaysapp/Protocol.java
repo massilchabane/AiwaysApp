@@ -17,6 +17,10 @@ public final class Protocol {
 
     public static final String BTKEY_ID = "OPENAIWAYS";
 
+    /** Klima-Typen (TBox-Switch, im selben Handler wie B001). */
+    public static final String CLIMATE_ON  = "9";
+    public static final String CLIMATE_OFF = "10";
+
     /** Anzeige-Reihenfolge + type-Codes (rc/v1 FunctionRequestMessage). */
     public static final Map<String, String> COMMANDS = new LinkedHashMap<>();
     static {
@@ -29,6 +33,11 @@ public final class Protocol {
         COMMANDS.put("Schiebedach zu",       "7");   // DropSkylight
         COMMANDS.put("Blinker",              "12");  // Flash
         COMMANDS.put("Hupe",                 "11");  // Whistle
+    }
+
+    /** Baut das param-JSON fuer Klima mit Zieltemperatur (x10, z.B. 215 = 21.5 C). */
+    public static String climateParam(int tempTimesTen) {
+        return "{\"temp\":\"" + tempTimesTen + "\"}";
     }
 
     private static String newTid() {
@@ -63,8 +72,15 @@ public final class Protocol {
 
     /** B001-Steuerbefehl (Session-Key-verschluesselt). */
     public static byte[] buildCommand(byte[] sessionKey, String typeStr) throws Exception {
+        return buildCommand(sessionKey, typeStr, null);
+    }
+
+    /** B001-Steuerbefehl mit optionalem param-Objekt (z.B. Klima-Temperatur). */
+    public static byte[] buildCommand(byte[] sessionKey, String typeStr, String paramJson) throws Exception {
         String tid = newTid(), date = newDate();
-        String body = "{\"type\":\"" + typeStr + "\"}";
+        String body = paramJson == null
+                ? "{\"type\":\"" + typeStr + "\"}"
+                : "{\"type\":\"" + typeStr + "\",\"param\":" + paramJson + "}";
         String checkSrc = body + " " + new String(sessionKey, "UTF-8") + " " + tid;
         String check = Crypto.md5HexUpper(checkSrc);        // FunctionRequestMessage: sign_g = MD5
         String header = "AT B001 1.0 " + tid + " " + date;

@@ -10,8 +10,15 @@ Steuert den **eigenen** Aiways U5 direkt per Bluetooth LE — ohne Backend, ohne
 ## Was sie kann
 Ein Tap = frische BLE-Verbindung → A001-Auth → B001-Befehl → Ergebnis:
 Entriegeln, Verriegeln, Kofferraum, Fenster hoch/runter, Schiebedach kippen/zu, Blinker, Hupe.
+Dazu **Klima An/Aus mit Zieltemperatur** (16–30 °C, Stepper) — sendet `{"type":"9","param":{"temp":"215"}}`
+(temp × 10, also 215 = 21.5 °C).
 
-Verifiziert am echten Fahrzeug (resCode 0, Auto reagiert).
+Verifiziert am echten Fahrzeug (resCode 0, Auto reagiert). Klima-Temperatur nutzt die aus der
+TBox-Firmware abgeleitete `param.temp`-Skalierung (× 10).
+
+## Oberfläche
+Dunkles, kategorisiertes UI (Türen/Kofferraum, Fenster/Dach, Signale, Klima), abgerundete
+Karten, Farbcodierung, Status-Punkt und Live-Statuszeile. Eigenes adaptives App-Icon.
 
 ## Technik
 - Reines Java, **minSdk 26**, kein AndroidX, keine Dependencies, keine nativen Libs.

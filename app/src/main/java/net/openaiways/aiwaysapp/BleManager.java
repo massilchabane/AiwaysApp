@@ -52,7 +52,7 @@ public class BleManager {
     private BluetoothGattCharacteristic writeChar, notifyChar;
 
     private State state = State.IDLE;
-    private String pendingType, pendingLabel;
+    private String pendingType, pendingLabel, pendingParam;
     private byte[] sessionKey;
     private final ByteArrayOutputStream rx = new ByteArrayOutputStream();
     private final Deque<byte[]> writeQueue = new ArrayDeque<>();
@@ -81,12 +81,17 @@ public class BleManager {
     }
 
     public void executeCommand(String label, String typeStr) {
+        executeCommand(label, typeStr, null);
+    }
+
+    public void executeCommand(String label, String typeStr, String paramJson) {
         if (adapter == null || !adapter.isEnabled()) {
             cb.done(false, "Bluetooth ist aus.");
             return;
         }
         this.pendingLabel = label;
         this.pendingType = typeStr;
+        this.pendingParam = paramJson;
         this.sessionKey = null;
         this.finished = false;
         rx.reset();
@@ -199,7 +204,7 @@ public class BleManager {
                 state = State.CMD_WAIT;
                 rx.reset();
                 status(pendingLabel + " ...");
-                enqueueFrame(Protocol.buildCommand(sessionKey, pendingType));
+                enqueueFrame(Protocol.buildCommand(sessionKey, pendingType, pendingParam));
             } else if (state == State.CMD_WAIT) {
                 String rc = Protocol.responseResCode(frame, sessionKey);
                 if ("0".equals(rc)) finish(true, pendingLabel + ": OK");
