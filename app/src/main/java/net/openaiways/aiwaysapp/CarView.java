@@ -105,7 +105,7 @@ public class CarView extends View {
         // --- vitres ---
         p.setStyle(Paint.Style.FILL);
         p.setShader(new LinearGradient(0, roofTop, 0, bodyTop,
-                new int[]{ GLASS_HI, GLASS }, Shader.TileMode.CLAMP));
+                GLASS_HI, GLASS, Shader.TileMode.CLAMP));
         Path glass = new Path();
         glass.moveTo(m + cw * 0.345f, bodyTop - cw * 0.004f);
         glass.quadTo(m + cw * 0.39f, roofTop + cw * 0.028f, m + cw * 0.455f, roofTop + cw * 0.018f);

@@ -47,8 +47,8 @@ public final class Protocol {
 
     // --- Befehls-Typen (B001), bestaetigt am Fahrzeug ---
     public static final String UNLOCK="1", LOCK="2", WINDOW_UP="3", WINDOW_DOWN="4",
-            SUNROOF_TILT="5", SUNROOF_CLOSE="7", TRUNK="8",
-            CLIMATE_ON="9", CLIMATE_OFF="10", HORN="11", FLASH="12";
+            SUNROOF_TILT="5", SUNROOF_CLOSE="7", TRUNK="8", HORN="11", FLASH="12";
+    // CLIMATE_ON ("9") / CLIMATE_OFF ("10") sind oben definiert.
 
     private static String newTid() {
         return UUID.randomUUID().toString().replace("-", "");
