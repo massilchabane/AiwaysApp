@@ -40,6 +40,16 @@ public final class Protocol {
         return "{\"temp\":\"" + tempTimesTen + "\"}";
     }
 
+    /** Klima-param mit Temperatur (x10) + Geblaesestufe (windVolume). */
+    public static String climateParam(int tempTimesTen, int fan) {
+        return "{\"temp\":\"" + tempTimesTen + "\",\"windVolume\":\"" + fan + "\"}";
+    }
+
+    // --- Befehls-Typen (B001), bestaetigt am Fahrzeug ---
+    public static final String UNLOCK="1", LOCK="2", WINDOW_UP="3", WINDOW_DOWN="4",
+            SUNROOF_TILT="5", SUNROOF_CLOSE="7", TRUNK="8",
+            CLIMATE_ON="9", CLIMATE_OFF="10", HORN="11", FLASH="12";
+
     private static String newTid() {
         return UUID.randomUUID().toString().replace("-", "");
     }

@@ -2,6 +2,7 @@ package net.openaiways.aiwaysapp;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -20,90 +21,108 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
- * AiwaysApp — BLE-Fernsteuerung fuer den eigenen Aiways U5 (Community-Key).
- * Ein Tap = frische Verbindung: Scan -> A001-Auth -> B001-Befehl -> resCode.
+ * AiwaysApp — Phase 1 (BLE pur) : tableau de bord pour l'Aiways U5.
+ * La voiture est mémorisée au 1er scan ; ensuite connexion directe (plus de re-scan).
  */
 public class MainActivity extends Activity implements BleManager.Listener {
 
-    // Farbpalette (dunkles, modernes Theme)
-    private static final int BG_TOP     = Color.parseColor("#0B0E14");
-    private static final int BG_BOTTOM  = Color.parseColor("#131A26");
-    private static final int CARD       = Color.parseColor("#1A2130");
-    private static final int TEXT_HI    = Color.parseColor("#F2F5FA");
-    private static final int TEXT_MID   = Color.parseColor("#9AA6B8");
-    private static final int ACCENT     = Color.parseColor("#3B82F6"); // blau
-    private static final int TEAL       = Color.parseColor("#14B8A6");
-    private static final int AMBER      = Color.parseColor("#F59E0B");
-    private static final int GREEN      = Color.parseColor("#22C55E");
-    private static final int SLATE      = Color.parseColor("#64748B");
-    private static final int DANGER     = Color.parseColor("#EF4444");
+    private static final int BG_TOP    = Color.parseColor("#0B0E14");
+    private static final int BG_BOTTOM = Color.parseColor("#131A26");
+    private static final int CARD      = Color.parseColor("#1A2130");
+    private static final int STROKE    = Color.parseColor("#242C3B");
+    private static final int TEXT_HI   = Color.parseColor("#F2F5FA");
+    private static final int TEXT_MID  = Color.parseColor("#9AA6B8");
+    private static final int ACCENT    = Color.parseColor("#1E6BFF");
+    private static final int TEAL      = Color.parseColor("#14B8A6");
+    private static final int AMBER     = Color.parseColor("#F59E0B");
+    private static final int GREEN     = Color.parseColor("#22C55E");
+    private static final int SLATE     = Color.parseColor("#64748B");
+    private static final int DANGER    = Color.parseColor("#EF4444");
 
-    private TextView statusView;
-    private TextView tempView;
-    private TextView dot;
-    private final List<Button> buttons = new ArrayList<>();
     private BleManager ble;
-    private boolean busy = false;
+    private Store store;
+    private CarView car;
+    private TextView statusView, carName, dot, tempView, fanView;
+    private final List<Button> buttons = new ArrayList<>();
 
-    private int tempTimesTen = 215;          // 21.5 C
-    private static final int TEMP_MIN = 160; // 16.0 C
-    private static final int TEMP_MAX = 300; // 30.0 C
-    private static final int TEMP_STEP = 5;  // 0.5 C
+    private int pending = 0;                 // nb de commandes en vol (grise les boutons)
+    private int tempTimesTen = 215;
+    private int fan = 3;
+    private static final int TEMP_MIN = 160, TEMP_MAX = 300, TEMP_STEP = 5;
+    private static final int FAN_MIN = 1, FAN_MAX = 7;
 
     @Override
     protected void onCreate(Bundle s) {
         super.onCreate(s);
+        store = new Store(this);
         ble = new BleManager(this, this);
+        tempTimesTen = store.temp();
+        fan = store.fan();
         if (Build.VERSION.SDK_INT >= 21) {
             getWindow().setStatusBarColor(BG_TOP);
             getWindow().setNavigationBarColor(BG_BOTTOM);
         }
         setContentView(buildUi());
+        refreshCarName();
         requestBlePermissions();
     }
 
+    @Override protected void onDestroy() { super.onDestroy(); if (ble != null) ble.shutdown(); }
+
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
-    // ---------------- UI-Aufbau ----------------
+    // ---------------- UI ----------------
     private View buildUi() {
         ScrollView scroller = new ScrollView(this);
-        GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ BG_TOP, BG_BOTTOM });
-        scroller.setBackground(bg);
+        scroller.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ BG_TOP, BG_BOTTOM }));
         scroller.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int p = dp(18);
-        root.setPadding(p, dp(22), p, dp(22));
+        root.setPadding(p, dp(20), p, dp(24));
         scroller.addView(root);
 
         root.addView(buildHeader());
 
-        root.addView(sectionHeader("Türen & Kofferraum"));
-        root.addView(card(new String[]{ "Entriegeln", "Verriegeln", "Kofferraum" },
-                new int[]{ ACCENT, ACCENT, ACCENT }));
+        // Carte voiture (profil U5)
+        LinearLayout carCard = cardContainer();
+        car = new CarView(this);
+        carCard.addView(car, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView hint = new TextView(this);
+        hint.setText("État détaillé (batterie, pneus, recharge) : bientôt — Phase 2");
+        hint.setTextColor(SLATE);
+        hint.setTextSize(11);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(6), 0, 0);
+        carCard.addView(hint);
+        root.addView(carCard);
 
-        root.addView(sectionHeader("Fenster & Dach"));
-        root.addView(card(new String[]{ "Fenster hoch", "Fenster runter",
-                        "Schiebedach kippen", "Schiebedach zu" },
+        root.addView(sectionHeader("Portes & coffre"));
+        root.addView(card(new String[]{ "Déverrouiller", "Verrouiller", "Coffre" },
+                new String[]{ Protocol.UNLOCK, Protocol.LOCK, Protocol.TRUNK },
+                new int[]{ ACCENT, ACCENT, SLATE }));
+
+        root.addView(sectionHeader("Fenêtres & toit"));
+        root.addView(card(new String[]{ "Fenêtres ↑", "Fenêtres ↓", "Toit entrouvrir", "Toit fermer" },
+                new String[]{ Protocol.WINDOW_UP, Protocol.WINDOW_DOWN, Protocol.SUNROOF_TILT, Protocol.SUNROOF_CLOSE },
                 new int[]{ TEAL, TEAL, TEAL, TEAL }));
 
-        root.addView(sectionHeader("Signale"));
-        root.addView(card(new String[]{ "Blinker", "Hupe" },
+        root.addView(sectionHeader("Signaux"));
+        root.addView(card(new String[]{ "Appels de phares", "Klaxon" },
+                new String[]{ Protocol.FLASH, Protocol.HORN },
                 new int[]{ AMBER, AMBER }));
 
-        root.addView(sectionHeader("Klima"));
+        root.addView(sectionHeader("Climatisation"));
         root.addView(buildClimateCard());
 
-        // Statuszeile
-        TextView lbl = sectionHeader("Status");
-        root.addView(lbl);
+        root.addView(sectionHeader("État"));
         statusView = new TextView(this);
-        statusView.setText("Bereit. Bluetooth an, in der Nähe des Autos, dann tippen.");
+        statusView.setText("Prêt. Bluetooth activé, près de la voiture, puis appuie.");
         statusView.setTextColor(TEXT_MID);
         statusView.setTextSize(13);
         statusView.setLineSpacing(dp(2), 1f);
@@ -111,6 +130,7 @@ public class MainActivity extends Activity implements BleManager.Listener {
         statusCard.addView(statusView);
         root.addView(statusCard);
 
+        root.addView(buildFooter());
         return scroller;
     }
 
@@ -120,47 +140,63 @@ public class MainActivity extends Activity implements BleManager.Listener {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, 0, 0, dp(8));
 
-        // Icon-Badge
-        TextView badge = new TextView(this);
-        badge.setText("ᛒ");                    // Bluetooth-artige Rune als Marke
-        badge.setTextColor(Color.WHITE);
-        badge.setTextSize(22);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setGravity(Gravity.CENTER);
-        int sz = dp(46);
-        GradientDrawable badgeBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{ ACCENT, Color.parseColor("#2563EB") });
-        badgeBg.setCornerRadius(dp(14));
-        badge.setBackground(badgeBg);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(sz, sz);
-        blp.rightMargin = dp(14);
-        row.addView(badge, blp);
-
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(this);
-        title.setText("AiwaysApp");
+        title.setText("Aiways U5");
         title.setTextColor(TEXT_HI);
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         col.addView(title);
-        TextView sub = new TextView(this);
-        sub.setText("Fernsteuerung für deinen U5");
-        sub.setTextColor(TEXT_MID);
-        sub.setTextSize(13);
-        col.addView(sub);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(col, clp);
+        carName = new TextView(this);
+        carName.setTextColor(TEXT_MID);
+        carName.setTextSize(13);
+        col.addView(carName);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Status-Punkt
         dot = new TextView(this);
         dot.setText("●");
         dot.setTextColor(SLATE);
         dot.setTextSize(16);
         row.addView(dot);
-
         return row;
+    }
+
+    private View buildFooter() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(14), 0, 0);
+
+        TextView forget = linkText("Oublier la voiture");
+        forget.setOnClickListener(v -> {
+            store.forgetCar();
+            refreshCarName();
+            toast("Voiture oubliée — nouveau scan au prochain appui.");
+        });
+        row.addView(forget, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView labo = linkText("Labo ⚙");
+        labo.setGravity(Gravity.END);
+        labo.setOnClickListener(v -> {
+            try { startActivity(new Intent(this, LaboActivity.class)); }
+            catch (Exception e) { toast("Labo indisponible"); }
+        });
+        row.addView(labo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    private TextView linkText(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(TEXT_MID);
+        t.setTextSize(13);
+        t.setPadding(dp(4), dp(8), dp(4), dp(8));
+        return t;
+    }
+
+    private void refreshCarName() {
+        String n = store.carName();
+        carName.setText(n != null ? "Mémorisée : " + n : "Aucune voiture mémorisée");
     }
 
     private TextView sectionHeader(String text) {
@@ -170,7 +206,7 @@ public class MainActivity extends Activity implements BleManager.Listener {
         t.setTextSize(11);
         t.setLetterSpacing(0.12f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(dp(4), dp(16), 0, dp(8));
+        t.setPadding(dp(4), dp(18), 0, dp(8));
         return t;
     }
 
@@ -180,15 +216,14 @@ public class MainActivity extends Activity implements BleManager.Listener {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(CARD);
         bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), Color.parseColor("#242C3B"));
+        bg.setStroke(dp(1), STROKE);
         c.setBackground(bg);
         int q = dp(12);
         c.setPadding(q, q, q, q);
         return c;
     }
 
-    /** Karte mit 2-Spalten-Button-Grid. */
-    private View card(String[] labels, int[] colors) {
+    private View card(String[] labels, String[] types, int[] colors) {
         LinearLayout c = cardContainer();
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
@@ -197,25 +232,19 @@ public class MainActivity extends Activity implements BleManager.Listener {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 c.addView(row);
             }
-            row.addView(makeCmdButton(labels[i], colors[i]), colParams(i % 2 == 0));
+            final String label = labels[i], type = types[i];
+            Button b = styledButton(label, colors[i]);
+            b.setOnClickListener(v -> onCommand(label, type, null));
+            row.addView(b, colParams());
         }
-        if (labels.length % 2 == 1) row.addView(new View(this), colParams(false));
+        if (labels.length % 2 == 1) row.addView(new View(this), colParams());
         return c;
     }
 
-    private LinearLayout.LayoutParams colParams(boolean left) {
+    private LinearLayout.LayoutParams colParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(58), 1f);
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         return lp;
-    }
-
-    private Button makeCmdButton(final String label, int color) {
-        final String type = Protocol.COMMANDS.get(label);
-        Button b = styledButton(label, color);
-        b.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { onCommand(label, type, null); }
-        });
-        return b;
     }
 
     private Button styledButton(String label, int color) {
@@ -225,23 +254,15 @@ public class MainActivity extends Activity implements BleManager.Listener {
         b.setTextColor(Color.WHITE);
         b.setTextSize(15);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setPadding(0, 0, 0, 0);
         b.setBackground(pressable(color, dp(14)));
         buttons.add(b);
         return b;
     }
 
-    /** gefuellter Button mit gedrueckt-Zustand. */
     private StateListDrawable pressable(int base, int radius) {
-        GradientDrawable normal = new GradientDrawable();
-        normal.setColor(base);
-        normal.setCornerRadius(radius);
-        GradientDrawable pressed = new GradientDrawable();
-        pressed.setColor(darken(base, 0.78f));
-        pressed.setCornerRadius(radius);
-        GradientDrawable disabled = new GradientDrawable();
-        disabled.setColor(darken(base, 0.45f));
-        disabled.setCornerRadius(radius);
+        GradientDrawable normal = new GradientDrawable();   normal.setColor(base);                normal.setCornerRadius(radius);
+        GradientDrawable pressed = new GradientDrawable();  pressed.setColor(darken(base, 0.78f)); pressed.setCornerRadius(radius);
+        GradientDrawable disabled = new GradientDrawable(); disabled.setColor(darken(base, 0.45f));disabled.setCornerRadius(radius);
         StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{ -android.R.attr.state_enabled }, disabled);
         sl.addState(new int[]{ android.R.attr.state_pressed }, pressed);
@@ -250,65 +271,59 @@ public class MainActivity extends Activity implements BleManager.Listener {
     }
 
     private int darken(int c, float f) {
-        int r = (int) (Color.red(c) * f);
-        int g = (int) (Color.green(c) * f);
-        int b = (int) (Color.blue(c) * f);
-        return Color.rgb(r, g, b);
+        return Color.rgb((int)(Color.red(c)*f), (int)(Color.green(c)*f), (int)(Color.blue(c)*f));
     }
 
-    // ---------------- Klima ----------------
+    // ---------------- Climatisation ----------------
     private View buildClimateCard() {
         LinearLayout c = cardContainer();
 
-        // Temperatur-Stepper
-        LinearLayout tempRow = new LinearLayout(this);
-        tempRow.setOrientation(LinearLayout.HORIZONTAL);
-        tempRow.setGravity(Gravity.CENTER_VERTICAL);
-        tempRow.setPadding(dp(4), dp(4), dp(4), dp(10));
+        c.addView(stepperRow("Température", true));
+        c.addView(stepperRow("Ventilation", false));
 
-        Button minus = roundIconButton("−");
-        minus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { changeTemp(-TEMP_STEP); }
-        });
-        Button plus = roundIconButton("+");
-        plus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { changeTemp(+TEMP_STEP); }
-        });
-
-        tempView = new TextView(this);
-        tempView.setGravity(Gravity.CENTER);
-        tempView.setTextColor(TEXT_HI);
-        tempView.setTextSize(26);
-        tempView.setTypeface(Typeface.DEFAULT_BOLD);
-        updateTempView();
-
-        tempRow.addView(minus, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        LinearLayout.LayoutParams tvp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tempRow.addView(tempView, tvp);
-        tempRow.addView(plus, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        c.addView(tempRow);
-
-        // An / Aus
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button on = styledButton("Klima AN", GREEN);
-        on.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                onCommand("Klima AN (" + tempLabel() + ")",
-                        Protocol.CLIMATE_ON, Protocol.climateParam(tempTimesTen));
-            }
-        });
-        Button off = styledButton("Klima AUS", SLATE);
-        off.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { onCommand("Klima AUS", Protocol.CLIMATE_OFF, null); }
-        });
-
-        btnRow.addView(on, colParams(true));
-        btnRow.addView(off, colParams(false));
+        btnRow.setPadding(0, dp(6), 0, 0);
+        Button on = styledButton("Démarrer clim", GREEN);
+        on.setOnClickListener(v -> onCommand("Clim ON (" + tempLabel() + ", vent " + fan + ")",
+                Protocol.CLIMATE_ON, Protocol.climateParam(tempTimesTen, fan)));
+        Button off = styledButton("Arrêter clim", SLATE);
+        off.setOnClickListener(v -> onCommand("Clim OFF", Protocol.CLIMATE_OFF, null));
+        btnRow.addView(on, colParams());
+        btnRow.addView(off, colParams());
         c.addView(btnRow);
-
         return c;
+    }
+
+    private View stepperRow(String label, final boolean isTemp) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(4), dp(4), dp(6));
+
+        TextView lbl = new TextView(this);
+        lbl.setText(label);
+        lbl.setTextColor(TEXT_MID);
+        lbl.setTextSize(14);
+        row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button minus = roundIconButton("−");
+        TextView val = new TextView(this);
+        val.setGravity(Gravity.CENTER);
+        val.setTextColor(TEXT_HI);
+        val.setTextSize(20);
+        val.setTypeface(Typeface.DEFAULT_BOLD);
+        val.setMinWidth(dp(86));
+        Button plus = roundIconButton("+");
+        if (isTemp) { tempView = val; updateTempView(); } else { fanView = val; updateFanView(); }
+
+        minus.setOnClickListener(v -> { if (isTemp) changeTemp(-TEMP_STEP); else changeFan(-1); });
+        plus.setOnClickListener(v -> { if (isTemp) changeTemp(+TEMP_STEP); else changeFan(+1); });
+
+        row.addView(minus, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        row.addView(val);
+        row.addView(plus, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        return row;
     }
 
     private Button roundIconButton(String glyph) {
@@ -316,15 +331,10 @@ public class MainActivity extends Activity implements BleManager.Listener {
         b.setText(glyph);
         b.setAllCaps(false);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(22);
+        b.setTextSize(20);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setPadding(0, 0, 0, 0);
-        GradientDrawable normal = new GradientDrawable();
-        normal.setColor(Color.parseColor("#26303F"));
-        normal.setCornerRadius(dp(26));
-        GradientDrawable pressed = new GradientDrawable();
-        pressed.setColor(ACCENT);
-        pressed.setCornerRadius(dp(26));
+        GradientDrawable normal = new GradientDrawable();  normal.setColor(Color.parseColor("#26303F")); normal.setCornerRadius(dp(23));
+        GradientDrawable pressed = new GradientDrawable(); pressed.setColor(ACCENT);                     pressed.setCornerRadius(dp(23));
         StateListDrawable sl = new StateListDrawable();
         sl.addState(new int[]{ android.R.attr.state_pressed }, pressed);
         sl.addState(new int[]{}, normal);
@@ -333,79 +343,73 @@ public class MainActivity extends Activity implements BleManager.Listener {
         return b;
     }
 
-    private void changeTemp(int delta) {
-        tempTimesTen = Math.max(TEMP_MIN, Math.min(TEMP_MAX, tempTimesTen + delta));
-        updateTempView();
-    }
+    private void changeTemp(int d) { tempTimesTen = Math.max(TEMP_MIN, Math.min(TEMP_MAX, tempTimesTen + d)); store.setTemp(tempTimesTen); updateTempView(); }
+    private void changeFan(int d)  { fan = Math.max(FAN_MIN, Math.min(FAN_MAX, fan + d)); store.setFan(fan); updateFanView(); }
+    private String tempLabel() { return (tempTimesTen / 10) + "." + (tempTimesTen % 10) + " °C"; }
+    private void updateTempView() { if (tempView != null) tempView.setText(tempLabel()); }
+    private void updateFanView()  { if (fanView != null) fanView.setText("niv. " + fan); }
 
-    private String tempLabel() {
-        return (tempTimesTen / 10) + "." + (tempTimesTen % 10) + " °C";
-    }
-
-    private void updateTempView() {
-        if (tempView != null) tempView.setText(tempLabel());
-    }
-
-    // ---------------- Befehl ausfuehren ----------------
-    private void onCommand(String label, String typeStr, String paramJson) {
-        if (busy) return;
-        if (typeStr == null) { toast("Unbekannter Befehl."); return; }
+    // ---------------- Commande ----------------
+    private void onCommand(String label, String type, String param) {
         if (!hasBlePermissions()) { requestBlePermissions(); return; }
-        busy = true;
+        if (!ble.bluetoothReady()) { toast("Active le Bluetooth."); return; }
+        pending++;
         setButtonsEnabled(false);
         setDot(AMBER);
-        statusView.setText("» " + label + " …");
-        ble.executeCommand(label, typeStr, paramJson);
+        appendStatus("» " + label + " …");
+        ble.send(label, type, param);
     }
 
     private void setButtonsEnabled(boolean en) {
-        for (Button b : buttons) {
-            b.setEnabled(en);
-            b.setAlpha(en ? 1f : 0.55f);
-        }
+        for (Button b : buttons) { b.setEnabled(en); b.setAlpha(en ? 1f : 0.55f); }
     }
-
     private void setDot(int color) { if (dot != null) dot.setTextColor(color); }
+    private void appendStatus(String s) { statusView.setText(s + "\n" + statusView.getText()); }
 
-    // --- BleManager.Listener ---
-    @Override public void status(String sMsg) {
-        statusView.setText(statusView.getText() + "\n" + sMsg);
+    // ---------------- BleManager.Listener ----------------
+    @Override public void onStatus(String s) { appendStatus(s); }
+
+    @Override public void onResult(String label, boolean ok, String detail) {
+        if (pending > 0) pending--;
+        if (pending == 0) setButtonsEnabled(true);
+        setDot(ok ? GREEN : DANGER);
+        appendStatus((ok ? "✓ " : "✕ ") + label + " — " + detail);
+        if (ok) {
+            if (Protocol.UNLOCK.equals(typeOf(label))) car.setLocked(false);
+            if (Protocol.LOCK.equals(typeOf(label)))   car.setLocked(true);
+        }
+        refreshCarName();
     }
 
-    @Override public void done(boolean ok, String detail) {
-        busy = false;
-        setButtonsEnabled(true);
-        setDot(ok ? GREEN : DANGER);
-        statusView.setText(statusView.getText() + "\n" + (ok ? "✓ " : "✕ ") + detail);
-        Toast.makeText(this, (ok ? "✓ " : "✕ ") + detail, Toast.LENGTH_SHORT).show();
+    @Override public void onConnection(boolean connected) {
+        if (car != null) car.setConnected(connected);
+        if (!connected && pending == 0) setDot(SLATE);
+    }
+
+    /** Devine le type depuis le libellé (pour l'affichage verrouillé/déverrouillé). */
+    private String typeOf(String label) {
+        if (label.startsWith("Déverrouiller")) return Protocol.UNLOCK;
+        if (label.startsWith("Verrouiller"))   return Protocol.LOCK;
+        return "";
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
-    // --- Permissions ---
+    // ---------------- Permissions ----------------
     private String[] neededPerms() {
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= 31)
             return new String[]{ Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT };
-        }
         return new String[]{ Manifest.permission.ACCESS_FINE_LOCATION };
     }
-
     private boolean hasBlePermissions() {
-        for (String perm : neededPerms()) {
+        for (String perm : neededPerms())
             if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) return false;
-        }
         return true;
     }
+    private void requestBlePermissions() { if (!hasBlePermissions()) requestPermissions(neededPerms(), 1); }
 
-    private void requestBlePermissions() {
-        if (!hasBlePermissions()) requestPermissions(neededPerms(), 1);
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int req, String[] perms, int[] grant) {
-        if (!hasBlePermissions()) {
-            Toast.makeText(this, "Bluetooth-Berechtigung nötig zum Scannen/Verbinden.",
-                    Toast.LENGTH_LONG).show();
-        }
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] grant) {
+        if (!hasBlePermissions())
+            Toast.makeText(this, "Autorisation Bluetooth nécessaire pour scanner/se connecter.", Toast.LENGTH_LONG).show();
     }
 }
