@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Aiways U5 — Maquette app parfaite</title>
+<style>
+  :root{
+    --bg-top:#0B0E14; --bg-bot:#131A26; --card:#1A2130; --card2:#0F1520;
+    --stroke:#242C3B; --hi:#F2F5FA; --mid:#9AA6B8; --dim:#64748B;
+    --blue:#3B82F6; --teal:#14B8A6; --amber:#F59E0B; --green:#22C55E; --red:#EF4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#05070b;color:var(--hi);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 10px 60px}
+  .note{max-width:420px;color:var(--mid);font-size:13px;line-height:1.5;text-align:center}
+  .note b{color:var(--hi)}
+  /* téléphone */
+  .phone{width:390px;max-width:96vw;background:linear-gradient(180deg,var(--bg-top),var(--bg-bot));
+    border-radius:34px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden;
+    border:1px solid #1b2330}
+  .screen{display:none;padding:18px 16px 22px}
+  .screen.on{display:block}
+  /* header */
+  .hdr{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .badge{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--blue),#2563EB);font-weight:800;font-size:20px}
+  .hdr h1{font-size:19px;margin:0;font-weight:800}
+  .hdr .sub{color:var(--mid);font-size:12px;margin-top:2px;display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;
+    box-shadow:0 0 8px var(--green)}
+  .soc-chip{margin-left:auto;text-align:right}
+  .soc-chip .pct{font-size:22px;font-weight:800;line-height:1}
+  .soc-chip .km{color:var(--mid);font-size:11px}
+  /* sections */
+  .sec{font-size:11px;letter-spacing:.12em;color:var(--mid);font-weight:700;
+    text-transform:uppercase;margin:18px 2px 8px}
+  .card{background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:14px}
+  /* car hero */
+  .hero{position:relative;display:flex;justify-content:center;padding:6px 0 2px}
+  .pin{position:absolute;font-size:10px;color:var(--mid);background:#0d1420cc;border:1px solid var(--stroke);
+    padding:3px 7px;border-radius:20px;display:flex;align-items:center;gap:5px;backdrop-filter:blur(4px)}
+  .pin .d{width:7px;height:7px;border-radius:50%}
+  /* battery */
+  .batt{display:flex;gap:14px;align-items:center}
+  .ring{flex:0 0 auto}
+  .batt-info{flex:1}
+  .batt-info .row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:var(--mid)}
+  .batt-info .row b{color:var(--hi);font-weight:600}
+  .chg{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:700;font-size:13px}
+  .chg svg{width:14px;height:14px}
+  .seg{display:flex;gap:8px;margin-top:12px}
+  .seg button{flex:1;border:0;border-radius:12px;padding:11px 0;font-weight:700;font-size:13px;color:#fff;
+    background:#26303F}
+  .seg button.go{background:var(--green)} .seg button.stop{background:#334155}
+  .limitbar{margin-top:12px}
+  .limitbar .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--mid);margin-bottom:6px}
+  .track{height:8px;border-radius:5px;background:#26303F;position:relative}
+  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--teal)}
+  .knob{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  /* grid actions */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .grid.g3{grid-template-columns:1fr 1fr 1fr}
+  .btn{border:0;border-radius:14px;padding:15px 8px;color:#fff;font-weight:700;font-size:14px;
+    display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--blue)}
+  .btn.teal{background:var(--teal)} .btn.amber{background:var(--amber)}
+  .btn.slate{background:#3a4559} .btn .ic{font-size:19px}
+  .btn small{font-weight:500;opacity:.8;font-size:10px}
+  /* climate */
+  .tempwrap{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0 4px}
+  .circbtn{width:52px;height:52px;border-radius:50%;background:#26303F;border:0;color:#fff;font-size:24px}
+  .tempbig{font-size:46px;font-weight:800;letter-spacing:-1px}
+  .tempbig span{font-size:20px;color:var(--mid);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{border:1px solid var(--stroke);background:var(--card2);border-radius:20px;padding:9px 13px;
+    font-size:13px;color:var(--mid);display:flex;align-items:center;gap:7px}
+  .chip.on{background:rgba(59,130,246,.16);border-color:var(--blue);color:var(--hi)}
+  .seat{display:flex;gap:10px;margin-top:10px}
+  .seat .s{flex:1;background:var(--card2);border:1px solid var(--stroke);border-radius:14px;padding:11px;
+    text-align:center}
+  .seat .s .t{font-size:12px;color:var(--mid)}
+  .bars{display:flex;gap:4px;justify-content:center;margin-top:7px}
+  .bars i{width:16px;height:7px;border-radius:2px;background:#2b3b4d;display:block}
+  .bars i.a{background:var(--amber)}
+  /* telemetry tiles */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .tile{background:var(--card);border:1px solid var(--stroke);border-radius:16px;padding:13px}
+  .tile .k{font-size:11px;color:var(--mid);text-transform:uppercase;letter-spacing:.06em}
+  .tile .v{font-size:22px;font-weight:800;margin-top:3px}
+  .tile .v small{font-size:12px;color:var(--mid);font-weight:600}
+  .tpms{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .wheel{background:var(--card2);border:1px solid var(--stroke);border-radius:12px;padding:10px;text-align:center}
+  .wheel .p{font-size:18px;font-weight:800} .wheel.low .p{color:var(--amber)}
+  .wheel .w{font-size:10px;color:var(--mid)}
+  .wheel .w.lo{color:var(--amber)}
+  /* schedule row */
+  .sched{display:flex;align-items:center;justify-content:space-between;background:var(--card2);
+    border:1px solid var(--stroke);border-radius:14px;padding:12px;margin-top:10px}
+  .toggle{width:44px;height:26px;border-radius:14px;background:var(--green);position:relative}
+  .toggle::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+  /* tab bar */
+  .tabs{display:flex;background:#0d131d;border-top:1px solid #1b2330}
+  .tabs button{flex:1;border:0;background:transparent;color:var(--dim);padding:12px 0 14px;
+    font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .tabs button .ic{font-size:19px}
+  .tabs button.on{color:var(--blue)}
+  .caption{color:var(--mid);font-size:11px;text-align:center;margin-top:12px;font-style:italic}
+</style>
+</head>
+<body>
+
+<div class="note">
+  <b>Maquette — Aiways U5 « app parfaite »</b><br>
+  Design indicatif (données fictives). Touche les onglets en bas pour voir les écrans.
+  Rien n'est fonctionnel ici, c'est pour se faire une idée.
+</div>
+
+<div class="phone">
+
+  <!-- ===================== TABLEAU DE BORD ===================== -->
+  <div class="screen on" id="dash">
+    <div class="hdr">
+      <div class="badge">U5</div>
+      <div>
+        <h1>Ma U5</h1>
+        <div class="sub"><span class="dot"></span> Connectée · Bluetooth</div>
+      </div>
+      <div class="soc-chip">
+        <div class="pct" style="color:var(--green)">64 %</div>
+        <div class="km">≈ 258 km</div>
+      </div>
+    </div>
+
+    <!-- voiture vue de dessus + état -->
+    <div class="card" style="padding:10px 10px 6px">
+      <div class="hero">
+        <div class="pin" style="left:14px;top:12px"><span class="d" style="background:var(--green)"></span>Verrouillée</div>
+        <div class="pin" style="right:14px;top:12px"><span class="d" style="background:var(--teal)"></span>Clim 21°</div>
+        <div class="pin" style="left:14px;bottom:8px"><span class="d" style="background:var(--dim)"></span>Vitres fermées</div>
+        <div class="pin" style="right:14px;bottom:8px"><span class="d" style="background:var(--green)"></span>Coffre OK</div>
+        <!-- SVG voiture top-view -->
+        <svg width="150" height="230" viewBox="0 0 150 230" fill="none">
+          <defs><linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2b3a52"/>
+            <stop offset="1" stop-color="#1b2740"/></linearGradient></defs>
+          <rect x="24" y="14" width="102" height="202" rx="40" fill="url(#body)" stroke="#3a4a66" stroke-width="2"/>
+          <!-- pare-brise / lunette -->
+          <path d="M38 60 q37 -20 74 0 l-6 26 q-31 -12 -62 0 z" fill="#0d1726"/>
+          <path d="M40 168 q35 14 70 0 l-6 22 q-29 10 -58 0 z" fill="#0d1726"/>
+          <!-- toit -->
+          <rect x="44" y="92" width="62" height="70" rx="16" fill="#14202f"/>
+          <!-- phares -->
+          <rect x="34" y="18" width="18" height="9" rx="4" fill="#cfe3ff"/>
+          <rect x="98" y="18" width="18" height="9" rx="4" fill="#cfe3ff"/>
+          <rect x="34" y="203" width="18" height="8" rx="4" fill="#ff5a5a"/>
+          <rect x="98" y="203" width="18" height="8" rx="4" fill="#ff5a5a"/>
+          <!-- rétros -->
+          <rect x="16" y="78" width="12" height="7" rx="3" fill="#2b3a52"/>
+          <rect x="122" y="78" width="12" height="7" rx="3" fill="#2b3a52"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- BATTERIE & CHARGE -->
+    <div class="sec">Batterie &amp; charge</div>
+    <div class="card">
+      <div class="batt">
+        <div class="ring">
+          <svg width="92" height="92" viewBox="0 0 92 92">
+            <circle cx="46" cy="46" r="38" stroke="#26303F" stroke-width="9" fill="none"/>
+            <circle cx="46" cy="46" r="38" stroke="var(--green)" stroke-width="9" fill="none"
+              stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="85.9"
+              transform="rotate(-90 46 46)"/>
+            <text x="46" y="44" text-anchor="middle" fill="#F2F5FA" font-size="22" font-weight="800">64%</text>
+            <text x="46" y="60" text-anchor="middle" fill="#9AA6B8" font-size="10">258 km</text>
+          </svg>
+        </div>
+        <div class="batt-info">
+          <div class="row"><span>État</span>
+            <b><span class="chg">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 L4 14 h7 l-2 8 9-12 h-7 z" fill="#22C55E"/></svg>
+              En charge</span></b></div>
+          <div class="row"><span>Puissance</span><b>6,9 kW · AC</b></div>
+          <div class="row"><span>Temps restant</span><b>2 h 10</b></div>
+          <div class="row"><span>12 V</span><b>13,2 V</b></div>
+        </div>
+      </div>
+      <div class="limitbar">
+        <div class="lab"><span>Limite de charge</span><span style="color:var(--hi);font-weight:700">80 %</span></div>
+        <div class="track"><div class="fill" style="width:80%"></div><div class="knob" style="left:80%"></div></div>
+      </div>
+      <div class="seg">
+        <button class="go">Démarrer la charge</button>
+        <button class="stop">Arrêter</button>
+      </div>
+    </div>
+
+    <!-- ACTIONS RAPIDES -->
+    <div class="sec">Accès rapide</div>
+    <div class="grid">
+      <button class="btn"><span class="ic">🔓</span>Déverrouiller</button>
+      <button class="btn"><span class="ic">🔒</span>Verrouiller</button>
+      <button class="btn teal"><span class="ic">🧳</span>Coffre</button>
+      <button class="btn amber"><span class="ic">📢</span>Klaxon<small>localiser</small></button>
+    </div>
+
+    <div class="caption">Onglet « Tableau de bord »</div>
+  </div>
+
+  <!-- ===================== CLIMATISATION ===================== -->
+  <div class="screen" id="clim">
+    <div class="hdr">
+      <div class="badge" style="background:linear-gradient(135deg,var(--teal),#0d9488)">❄</div>
+      <div><h1>Climatisation</h1><div class="sub">Habitacle 18° · Extérieur 6°</div></div>
+    </div>
+
+    <div class="card">
+      <div class="tempwrap">
+        <button class="circbtn">−</button>
+        <div class="tempbig">21,5<span>°C</span></div>
+        <button class="circbtn">+</button>
+      </div>
+      <div class="grid" style="margin-top:8px">
+        <button class="btn" style="background:var(--green)"><span class="ic">🔥</span>Démarrer<small>préchauffage</small></button>
+        <button class="btn slate"><span class="ic">⏻</span>Arrêter</button>
+      </div>
+    </div>
+
+    <div class="sec">Réglages</div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--mid);margin-bottom:8px">Soufflerie</div>
+      <div class="chips">
+        <div class="chip">1</div><div class="chip">2</div><div class="chip on">3</div>
+        <div class="chip">4</div><div class="chip">5</div><div class="chip">Auto</div>
+      </div>
+      <div style="font-size:12px;color:var(--mid);margin:14px 0 8px">Mode &amp; air</div>
+      <div class="chips">
+        <div class="chip on">🔁 Recyclage</div>
+        <div class="chip">🌬 Air frais</div>
+        <div class="chip on">🅰 Auto</div>
+        <div class="chip">❄ Dégivrage</div>
+      </div>
+      <div style="font-size:12px;color:var(--mid);margin:14px 0 8px">Direction de l'air</div>
+      <div class="chips">
+        <div class="chip on">⬆ Visage</div><div class="chip">➡ Pieds</div>
+        <div class="chip">🪟 Pare-brise</div>
+      </div>
+    </div>
+
+    <div class="sec">Sièges chauffants</div>
+    <div class="card">
+      <div class="seat">
+        <div class="s"><div class="t">Conducteur</div>
+          <div class="bars"><i class="a"></i><i class="a"></i><i></i></div></div>
+        <div class="s"><div class="t">Passager</div>
+          <div class="bars"><i class="a"></i><i></i><i></i></div></div>
+      </div>
+    </div>
+
+    <div class="sched">
+      <div><div style="font-weight:700;font-size:14px">Départ programmé</div>
+        <div style="color:var(--mid);font-size:12px">Chaque jour · 7 h 30</div></div>
+      <div class="toggle"></div>
+    </div>
+
+    <div class="caption">Onglet « Climatisation »</div>
+  </div>
+
+  <!-- ===================== DÉTAILS / ÉTAT ===================== -->
+  <div class="screen" id="det">
+    <div class="hdr">
+      <div class="badge" style="background:linear-gradient(135deg,#64748B,#475569)">📊</div>
+      <div><h1>État du véhicule</h1><div class="sub">Dernière lecture · à l'instant</div></div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="k">Autonomie</div><div class="v">258 <small>km</small></div></div>
+      <div class="tile"><div class="k">Odomètre</div><div class="v">34 812 <small>km</small></div></div>
+      <div class="tile"><div class="k">Temp. habitacle</div><div class="v">18 <small>°C</small></div></div>
+      <div class="tile"><div class="k">Temp. extérieure</div><div class="v">6 <small>°C</small></div></div>
+    </div>
+
+    <div class="sec">Pression des pneus</div>
+    <div class="card">
+      <div class="tpms">
+        <div class="wheel"><div class="p">2,4</div><div class="w">Av. gauche · bar</div></div>
+        <div class="wheel"><div class="p">2,4</div><div class="w">Av. droit · bar</div></div>
+        <div class="wheel low"><div class="p">2,1</div><div class="w lo">Arr. gauche · bas ⚠</div></div>
+        <div class="wheel"><div class="p">2,3</div><div class="w">Arr. droit · bar</div></div>
+      </div>
+    </div>
+
+    <div class="sec">Ouvrants</div>
+    <div class="card">
+      <div class="batt-info">
+        <div class="row"><span>Portes</span><b style="color:var(--green)">Verrouillées</b></div>
+        <div class="row"><span>Coffre / capot</span><b style="color:var(--green)">Fermés</b></div>
+        <div class="row"><span>Vitres</span><b>Fermées</b></div>
+        <div class="row"><span>Toit ouvrant</span><b>Fermé</b></div>
+      </div>
+    </div>
+
+    <div class="sec">Vitres &amp; toit</div>
+    <div class="grid g3">
+      <button class="btn teal"><span class="ic">⬆</span><small>Vitres</small></button>
+      <button class="btn teal"><span class="ic">⬇</span><small>Vitres</small></button>
+      <button class="btn teal"><span class="ic">☀</span><small>Toit</small></button>
+    </div>
+
+    <div class="caption">Onglet « État »</div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabs">
+    <button class="on" onclick="go('dash',this)"><span class="ic">🏠</span>Tableau</button>
+    <button onclick="go('clim',this)"><span class="ic">❄</span>Clim</button>
+    <button onclick="go('det',this)"><span class="ic">📊</span>État</button>
+    <button onclick="alert('Écran Labo / diagnostic (sonde BLE)')"><span class="ic">🧪</span>Labo</button>
+  </div>
+</div>
+
+<div class="note" style="margin-top:4px">
+  ✦ <b>Idées clés</b> : voiture vue de dessus avec l'état en direct · jauge de charge + contrôle
+  (démarrer / arrêter / limite %) · clim complète (soufflerie, air, sièges chauffants, départ programmé) ·
+  pression des 4 pneus · mémorise la voiture (pas de re-scan) · onglet Labo intégré.
+</div>
+
+<script>
+  function go(id, el){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+    document.getElementById(id).classList.add('on');
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+    el.classList.add('on');
+    window.scrollTo(0,0);
+  }
+</script>
+</body>
+</html>
