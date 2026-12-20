@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Aiways U5 — maquette</title>
+<style>
+  :root{
+    --bg-top:#0A0E17; --bg-bot:#0F1626;
+    --card:#151C2B; --card2:#1A2234; --stroke:#232E42;
+    --hi:#EEF2F8; --mid:#8B97AB; --dim:#5A6578;
+    --blue:#1E6BFF; --blue-hi:#5B9BFF; --blue-dk:#0A3B9E;
+    --green:#22C55E; --amber:#F59E0B; --teal:#14B8A6; --red:#EF4444;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+    background:linear-gradient(180deg,var(--bg-top),var(--bg-bot)); color:var(--hi);
+    min-height:100vh; padding:18px 16px 40px; max-width:460px; margin:0 auto;}
+  .top{display:flex; align-items:center; gap:12px; margin-bottom:14px}
+  .top h1{font-size:22px; font-weight:800; margin:0; letter-spacing:.2px}
+  .top .sub{font-size:12px; color:var(--mid); margin-top:2px}
+  .pill{margin-left:auto; display:flex; align-items:center; gap:7px; font-size:12px;
+    color:#BFE9CF; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.3);
+    padding:6px 11px; border-radius:999px; font-weight:600}
+  .pill .d{width:8px; height:8px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green)}
+
+  .hero{position:relative; border-radius:24px; overflow:hidden; margin-bottom:18px;
+    background:radial-gradient(130% 120% at 50% 15%, #1b2740 0%, #121a2b 55%, #0e1626 100%);
+    border:1px solid var(--stroke); padding:10px 8px 6px;}
+  .hero svg{display:block; width:100%; height:auto}
+  .hero .cap{position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--mid)}
+  .hero .cap b{color:var(--hi); font-weight:700}
+
+  .sec{font-size:11px; letter-spacing:.14em; color:var(--mid); font-weight:800;
+    margin:22px 6px 10px; text-transform:uppercase}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .tile{background:var(--card); border:1px solid var(--stroke); border-radius:18px;
+    padding:16px 14px; display:flex; align-items:center; gap:13px; cursor:pointer;
+    transition:transform .08s ease, background .15s ease; user-select:none}
+  .tile:active{transform:scale(.97); background:var(--card2)}
+  .tile .ic{width:42px; height:42px; border-radius:13px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center}
+  .tile .ic svg{width:22px; height:22px}
+  .tile .lab{font-size:15px; font-weight:700}
+  .tile .lab small{display:block; font-size:11px; color:var(--mid); font-weight:500; margin-top:1px}
+  .ic.blue{background:rgba(30,107,255,.16)} .ic.blue svg{stroke:var(--blue-hi)}
+  .ic.teal{background:rgba(20,184,166,.16)} .ic.teal svg{stroke:var(--teal)}
+  .ic.amber{background:rgba(245,158,11,.16)} .ic.amber svg{stroke:var(--amber)}
+  .ic.slate{background:rgba(100,116,139,.18)} .ic.slate svg{stroke:#A7B4C8}
+  .ic.green{background:rgba(34,197,94,.16)} .ic.green svg{stroke:var(--green)}
+
+  .wide{grid-column:1 / -1}
+
+  .clim{background:var(--card); border:1px solid var(--stroke); border-radius:20px; padding:18px}
+  .clim .trow{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+  .clim .tlabel{font-size:14px; color:var(--mid); font-weight:600}
+  .step{display:flex; align-items:center; gap:14px}
+  .step button{width:46px; height:46px; border-radius:50%; border:none; cursor:pointer;
+    background:#26303F; color:#fff; font-size:22px; font-weight:700; line-height:1;
+    display:flex; align-items:center; justify-content:center; transition:background .12s}
+  .step button:active{background:var(--blue)}
+  .step .val{min-width:92px; text-align:center; font-size:22px; font-weight:800}
+  .step .val small{font-size:13px; color:var(--mid); font-weight:600}
+  .clim .btns{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px}
+  .btn{border:none; border-radius:15px; padding:16px; font-size:15px; font-weight:800;
+    cursor:pointer; color:#fff; transition:transform .08s, filter .12s}
+  .btn:active{transform:scale(.97); filter:brightness(.9)}
+  .btn.go{background:linear-gradient(135deg,#2BD47A,#17A75B)}
+  .btn.stop{background:#2A3444; color:#C3CDDC}
+
+  .note{margin-top:22px; font-size:12px; color:var(--dim); text-align:center; line-height:1.5}
+  .foot{display:flex; justify-content:space-between; margin-top:18px}
+  .foot a{color:var(--mid); font-size:13px; text-decoration:none; padding:8px}
+</style>
+</head>
+<body>
+
+  <div class="top">
+    <div>
+      <h1>Aiways U5</h1>
+      <div class="sub">Mémorisée : AICHI_0435</div>
+    </div>
+    <div class="pill"><span class="d"></span>Connectée</div>
+  </div>
+
+  <!-- ============ HÉROS : profil U5 vectoriel ============ -->
+  <div class="hero">
+    <svg viewBox="0 0 800 330" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6AA4FF"/>
+          <stop offset="0.45" stop-color="#1E6BFF"/>
+          <stop offset="1" stop-color="#0A3B9E"/>
+        </linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#32507F"/>
+          <stop offset="1" stop-color="#0C1526"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="50%" cy="60%" r="60%">
+          <stop offset="0" stop-color="#1E6BFF" stop-opacity="0.45"/>
+          <stop offset="1" stop-color="#1E6BFF" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#000" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- halo + ombre -->
+      <ellipse cx="400" cy="250" rx="330" ry="70" fill="url(#glow)"/>
+      <ellipse cx="400" cy="288" rx="300" ry="26" fill="url(#shadow)"/>
+
+      <!-- CORPS (profil crossover U5) -->
+      <path fill="url(#body)" d="
+        M 70 248
+        C 70 232 78 224 96 221
+        L 168 214
+        C 196 166 236 138 318 134
+        L 486 134
+        C 560 134 586 170 616 214
+        L 706 222
+        C 730 225 742 234 742 252
+        L 742 266
+        C 742 272 738 276 731 276
+        L 79 276
+        C 73 276 70 272 70 266
+        Z"/>
+
+      <!-- arches (découpes rondes) -->
+      <circle cx="236" cy="268" r="66" fill="#121a2b"/>
+      <circle cx="588" cy="268" r="66" fill="#121a2b"/>
+
+      <!-- vitrage (toit flottant) -->
+      <path fill="url(#glass)" d="
+        M 206 210
+        C 232 172 266 150 326 148
+        L 430 148
+        L 430 210 Z"/>
+      <path fill="url(#glass)" d="
+        M 446 148 L 482 148
+        C 552 148 574 178 598 210
+        L 446 210 Z"/>
+      <!-- montant B -->
+      <rect x="432" y="150" width="12" height="60" fill="#0A3B9E"/>
+
+      <!-- reflet toit -->
+      <path fill="none" stroke="#9FC4FF" stroke-width="3" stroke-linecap="round" opacity="0.5" d="
+        M 236 138 C 250 134 280 133 318 133 L 486 133 C 540 133 566 150 582 172"/>
+      <!-- ligne de caisse -->
+      <path fill="none" stroke="#0A3B9E" stroke-width="3" opacity="0.8" d="M 100 238 L 712 238"/>
+      <!-- fente de porte -->
+      <path fill="none" stroke="#0A3B9E" stroke-width="2.5" opacity="0.7" d="M 424 150 L 424 238"/>
+      <!-- poignée -->
+      <rect x="470" y="220" width="30" height="7" rx="3.5" fill="#9FC4FF" opacity="0.85"/>
+
+      <!-- phare / feu -->
+      <path d="M 72 226 q 16 -4 26 -2 l 0 16 q -16 2 -26 0 Z" fill="#FFD766"/>
+      <path d="M 740 224 q -16 -3 -26 -1 l 0 18 q 16 2 26 0 Z" fill="#FF4552"/>
+
+      <!-- ROUES -->
+      <g>
+        <circle cx="236" cy="268" r="58" fill="#0A0D14"/>
+        <circle cx="236" cy="268" r="30" fill="#C7D4E8"/>
+        <circle cx="236" cy="268" r="9" fill="#2A3444"/>
+        <g stroke="#2A3444" stroke-width="5" stroke-linecap="round">
+          <line x1="236" y1="268" x2="236" y2="241"/>
+          <line x1="236" y1="268" x2="262" y2="276"/>
+          <line x1="236" y1="268" x2="252" y2="290"/>
+          <line x1="236" y1="268" x2="220" y2="290"/>
+          <line x1="236" y1="268" x2="210" y2="276"/>
+        </g>
+      </g>
+      <g>
+        <circle cx="588" cy="268" r="58" fill="#0A0D14"/>
+        <circle cx="588" cy="268" r="30" fill="#C7D4E8"/>
+        <circle cx="588" cy="268" r="9" fill="#2A3444"/>
+        <g stroke="#2A3444" stroke-width="5" stroke-linecap="round">
+          <line x1="588" y1="268" x2="588" y2="241"/>
+          <line x1="588" y1="268" x2="614" y2="276"/>
+          <line x1="588" y1="268" x2="604" y2="290"/>
+          <line x1="588" y1="268" x2="572" y2="290"/>
+          <line x1="588" y1="268" x2="562" y2="276"/>
+        </g>
+      </g>
+    </svg>
+    <div class="cap"><b>Verrouillée</b> · prête</div>
+  </div>
+
+  <!-- ============ ACTIONS RAPIDES ============ -->
+  <div class="sec">Accès</div>
+  <div class="grid">
+    <div class="tile"><span class="ic blue"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/></svg></span><span class="lab">Déverrouiller</span></div>
+    <div class="tile"><span class="ic blue"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="lab">Verrouiller</span></div>
+    <div class="tile"><span class="ic slate"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18v6H3z"/><path d="M6 13V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/></svg></span><span class="lab">Coffre</span></div>
+    <div class="tile"><span class="ic amber"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M4 12H2M22 12h-2M5 5 4 4M20 20l-1-1M19 5l1-1M4 20l1-1"/><circle cx="12" cy="12" r="3"/></svg></span><span class="lab">Appels phares</span></div>
+  </div>
+
+  <div class="sec">Ouvertures</div>
+  <div class="grid">
+    <div class="tile"><span class="ic teal"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 15V8M9 11l3-3 3 3"/></svg></span><span class="lab">Fenêtres<small>Monter</small></span></div>
+    <div class="tile"><span class="ic teal"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v7M9 12l3 3 3-3"/></svg></span><span class="lab">Fenêtres<small>Descendre</small></span></div>
+    <div class="tile"><span class="ic teal"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/></svg></span><span class="lab">Toit<small>Entrouvrir</small></span></div>
+    <div class="tile"><span class="ic teal"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 8h16"/></svg></span><span class="lab">Toit<small>Fermer</small></span></div>
+    <div class="tile"><span class="ic amber"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l4-1 5-5v14l-5-5-4-1z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span><span class="lab">Klaxon</span></div>
+  </div>
+
+  <!-- ============ CLIMATISATION ============ -->
+  <div class="sec">Climatisation</div>
+  <div class="clim">
+    <div class="trow">
+      <span class="tlabel">Température</span>
+      <div class="step"><button>−</button><span class="val">21.5<small>°C</small></span><button>+</button></div>
+    </div>
+    <div class="trow">
+      <span class="tlabel">Ventilation</span>
+      <div class="step"><button>−</button><span class="val">niv. 3</span><button>+</button></div>
+    </div>
+    <div class="btns">
+      <button class="btn go">Démarrer</button>
+      <button class="btn stop">Arrêter</button>
+    </div>
+  </div>
+
+  <div class="note">
+    État détaillé (batterie %, pneus, recharge) : bientôt — Phase 2.<br>
+    Le Bluetooth commande la voiture mais ne lit pas encore ces valeurs.
+  </div>
+
+  <div class="foot">
+    <a>Oublier la voiture</a>
+    <a>Labo ⚙</a>
+  </div>
+
+</body>
+</html>
